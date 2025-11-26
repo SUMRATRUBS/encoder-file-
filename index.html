@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Protector - Encrypt and Decrypt</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Dark Mode Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class', // Enable 'class' strategy
+        }
+    </script>
+    
+    <!-- CryptoJS Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+    <!-- *** DARK MODE FIX *** -->
+    <script>
+        // Prevent page flash
+        (function() {
+            if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+    </script>
+    <!-- *** END OF FIX *** -->
+    
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .file-input-label {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-100 to-blue-50 dark:from-gray-900 dark:to-blue-950 min-h-screen p-4 relative">
+
+    <!-- Dark Mode Toggle -->
+    <div class="absolute top-6 right-6 z-50">
+        <button id="themeToggle" class="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors duration-300 focus:outline-none">
+            <!-- Sun Icon (Light Mode) -->
+            <svg id="themeSun" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-6.364-.386 1.591-1.591M3 12H.75m.386-6.364 1.591 1.591" />
+            </svg>
+            <!-- Moon Icon (Dark Mode) -->
+            <svg id="themeMoon" class="w-6 h-6 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Main Content Wrapper (for centering) -->
+    <div class="w-full min-h-screen flex flex-col items-center justify-center pt-16 sm:pt-8">
+        
+        <!-- Main Card -->
+        <div class="bg-white dark:bg-gray-800 w-full max-w-md p-8 md:p-10 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 transition-colors duration-300">
+            
+            <!-- Header Icon and Title -->
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-100 dark:bg-blue-900 rounded-full mb-4">
+                    <!-- Lock Icon -->
+                    <svg class="w-8 h-8 text-blue-600 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 0 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">File Protector</h1>
+                <p class="text-gray-600 dark:text-gray-400 mt-2">Lock your files easily.</p>
+            </div>
+
+            <!-- Form -->
+            <form id="cryptoForm" onsubmit="event.preventDefault();">
+                
+                <!-- File Input -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">1. Select Your File</label>
+                    <label for="fileInput" class="file-input-label flex items-center justify-center w-full px-4 py-3 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
+                        <!-- File Icon -->
+                        <svg class="w-6 h-6 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m.75 12 3 3m0 0 3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                        </svg>
+                        <span id="fileName" class="text-sm">Click to upload file</span>
+                    </label>
+                    <input type="file" id="fileInput" class="hidden" required>
+                </div>
+
+                <!-- Password Input -->
+                <div class="mb-6">
+                    <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">2. Your Secret Password</label>
+                    <div class="relative">
+                        <input type="password" id="password" placeholder="••••••••" required class="w-full px-4 py-3 border border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <button type="button" id="togglePassword" class="absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+                            <!-- Eye Icon (Show) -->
+                            <svg id="eyeIcon" class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 10.224 7.29 6.332 12 6.332c4.71 0 8.577 3.892 9.964 5.351a1.012 1.012 0 0 1 0 .639C20.577 13.776 16.71 17.668 12 17.668c-4.71 0-8.577-3.892-9.964-5.351Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                            </svg>
+                            <!-- Eye-Slash Icon (Hide) -->
+                            <svg id="eyeOffIcon" class="w-5 h-5 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 14.302 6.095 17.668 12 17.668c1.69 0 3.279-.5 4.7-1.35M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.966 12c-1.29-2.3-4.159-5.668-9.966-5.668-1.937 0-3.728.53-5.35 1.45M21 21l-2.04-2.04M3 3l2.04 2.04" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Button Group -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button id="encryptBtn" class="w-full flex items-center justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-300 disabled:opacity-50">
+                        <span class="btn-text">Encrypt</span>
+                        <svg class="btn-spinner hidden w-5 h-5 ml-2 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                    <button id="decryptBtn" class="w-full flex items-center justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-all duration-300 disabled:opacity-50">
+                        <span class="btn-text">Decrypt</span>
+                         <svg class="btn-spinner hidden w-5 h-5 ml-2 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Status Message -->
+                <p id="status" class="status text-center mt-6 text-sm font-medium"></p>
+            </form>
+
+        </div>
+    </div>
+
+    <script>
+        // --- Helper Functions ---
+        
+        function showLoading(button, isProcessing) {
+            const btnText = button.querySelector('.btn-text');
+            const btnSpinner = button.querySelector('.btn-spinner');
+            const encryptBtn = document.getElementById('encryptBtn');
+            const decryptBtn = document.getElementById('decryptBtn');
+            const fileInput = document.getElementById('fileInput');
+            const passwordInput = document.getElementById('password');
+            
+            if (isProcessing) {
+                btnText.classList.add('hidden');
+                btnSpinner.classList.remove('hidden');
+                encryptBtn.disabled = true;
+                decryptBtn.disabled = true;
+                fileInput.disabled = true;
+                passwordInput.disabled = true;
+            } else {
+                btnText.classList.remove('hidden');
+                btnSpinner.classList.add('hidden');
+                encryptBtn.disabled = false;
+                decryptBtn.disabled = false;
+                fileInput.disabled = false;
+                passwordInput.disabled = false;
+            }
+        }
+        
+        function setStatus(message, type) {
+            const statusEl = document.getElementById('status');
+            if (!statusEl) return;
+            
+            statusEl.innerText = message;
+            // Reset classes
+            statusEl.classList.remove('text-red-600', 'text-green-600', 'text-blue-600', 'dark:text-red-400', 'dark:text-green-400', 'dark:text-blue-400');
+            
+            switch (type) {
+                case 'error':
+                    statusEl.classList.add('text-red-600', 'dark:text-red-400');
+                    break;
+                case 'success':
+                    statusEl.classList.add('text-green-600', 'dark:text-green-400');
+                    break;
+                case 'processing':
+                    statusEl.classList.add('text-blue-600', 'dark:text-blue-400');
+                    break;
+                default:
+                    statusEl.classList.add('text-gray-700', 'dark:text-gray-300');
+            }
+        }
+
+        function handleProcess(isEncrypt, button) {
+            const fileInput = document.getElementById('fileInput');
+            const passwordInput = document.getElementById('password');
+            const fileNameEl = document.getElementById('fileName');
+            const password = passwordInput.value;
+
+            // Clear previous status
+            setStatus("", null);
+
+            if (fileInput.files.length === 0) {
+                setStatus("Error: Please select a file.", 'error');
+                return;
+            }
+            if (!password) {
+                setStatus("Error: Please enter a password.", 'error');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+
+            showLoading(button, true);
+            setStatus(isEncrypt ? "Encrypting..." : "Decrypting...", 'processing');
+
+            reader.onload = function(e) {
+                const fileData = e.target.result;
+                
+                setTimeout(() => {
+                    try {
+                        if (isEncrypt) {
+                            // --- ANDROID COMPATIBLE ENCRYPTION (Plain Text) ---
+                            // fileData is now plain text
+                            const encrypted = CryptoJS.AES.encrypt(fileData, password).toString();
+                            downloadFile(encrypted, file.name + '.encrypted', 'application/octet-stream');
+                            setStatus("File encrypted successfully!", 'success');
+                        } else {
+                            // --- ANDROID COMPATIBLE DECRYPTION (Plain Text) ---
+                            // fileData is encrypted string
+                            const decrypted = CryptoJS.AES.decrypt(fileData, password);
+                            const decryptedText = decrypted.toString(CryptoJS.enc.Utf8);
+                            
+                            if (!decryptedText) {
+                               throw new Error("Wrong password or file is corrupt.");
+                            }
+                            
+                            const originalName = file.name.replace(/\.encrypted$/i, '');
+
+                            // Try to detect mime type
+                            let mimeType = 'text/plain';
+                            const extension = originalName.split('.').pop().toLowerCase();
+                            if (extension === 'html' || extension === 'htm') mimeType = 'text/html';
+                            else if (extension === 'css') mimeType = 'text/css';
+                            else if (extension === 'js') mimeType = 'application/javascript';
+                            else if (extension === 'json') mimeType = 'application/json';
+                            else if (extension === 'xml') mimeType = 'application/xml';
+
+                            downloadFile(decryptedText, 'decrypted-' + originalName, mimeType);
+                            setStatus("File decrypted successfully!", 'success');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        setStatus("Error: " + err.message, 'error');
+                    } finally {
+                        showLoading(button, false);
+                        // Reset file input
+                        fileInput.value = null; // Clear selected file
+                        fileNameEl.innerText = "Click to upload file";
+                        fileNameEl.classList.add('text-gray-500', 'dark:text-gray-400');
+                        fileNameEl.classList.remove('text-gray-800', 'font-medium', 'dark:text-gray-100');
+                    }
+                }, 500); // 500ms delay
+            };
+            
+            reader.onerror = function() {
+                setStatus("Error: Error reading the file.", 'error');
+                showLoading(button, false);
+            };
+
+            // Read as Text for both encryption and decryption
+            reader.readAsText(file);
+        }
+
+        // Download helper for text/blob data
+        function downloadFile(data, filename, type) {
+            const blob = new Blob([data], { type: type });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        }
+        
+        // *** DOM CONTENT LOADED FIX ***
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- Element Selectors ---
+            const fileInput = document.getElementById('fileInput');
+            const passwordInput = document.getElementById('password');
+            const togglePassword = document.getElementById('togglePassword');
+            const eyeIcon = document.getElementById('eyeIcon');
+            const eyeOffIcon = document.getElementById('eyeOffIcon');
+            const fileName = document.getElementById('fileName');
+            const encryptBtn = document.getElementById('encryptBtn');
+            const decryptBtn = document.getElementById('decryptBtn');
+            
+            // --- Dark Mode Logic ---
+            const themeToggle = document.getElementById('themeToggle');
+            const themeSun = document.getElementById('themeSun');
+            const themeMoon = document.getElementById('themeMoon');
+            const htmlEl = document.documentElement;
+
+            function syncIconState() {
+                if (!themeSun || !themeMoon) return;
+                if (htmlEl.classList.contains('dark')) {
+                    themeSun.classList.add('hidden');
+                    themeMoon.classList.remove('hidden');
+                } else {
+                    themeSun.classList.remove('hidden');
+                    themeMoon.classList.add('hidden');
+                }
+            }
+
+            if (themeToggle) {
+                themeToggle.addEventListener('click', () => {
+                    if (htmlEl.classList.contains('dark')) {
+                        htmlEl.classList.remove('dark');
+                        localStorage.setItem('theme', 'light');
+                    } else {
+                        htmlEl.classList.add('dark');
+                        localStorage.setItem('theme', 'dark');
+                    }
+                    syncIconState();
+                });
+            }
+            
+            syncIconState();
+            // --- End of Dark Mode Logic ---
+
+
+            // --- Event Listeners ---
+            
+            // File input label update
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files.length > 0) {
+                    fileName.innerText = fileInput.files[0].name;
+                    fileName.classList.remove('text-gray-500', 'dark:text-gray-400');
+                    fileName.classList.add('text-gray-800', 'font-medium', 'dark:text-gray-100');
+                } else {
+                    fileName.innerText = "Click to upload file";
+                    fileName.classList.add('text-gray-500', 'dark:text-gray-400');
+                    fileName.classList.remove('text-gray-800', 'font-medium', 'dark:text-gray-100');
+                }
+            });
+
+            // Password toggle
+            togglePassword.addEventListener('click', () => {
+                const isPassword = passwordInput.type === 'password';
+                passwordInput.type = isPassword ? 'text' : 'password';
+                eyeIcon.classList.toggle('hidden', isPassword);
+                eyeOffIcon.classList.toggle('hidden', !isPassword);
+            });
+
+            // Button click handlers
+            encryptBtn.addEventListener('click', () => handleProcess(true, encryptBtn));
+            decryptBtn.addEventListener('click', () => handleProcess(false, decryptBtn));
+        });
+        
+    </script>
+</body>
+</html>
